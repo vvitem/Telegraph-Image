@@ -154,20 +154,29 @@ async function moderateFile(env, url, fileId, metadata, response) {
 
 function withFileHeaders(response, filename) {
     const upstreamType = response.headers.get('Content-Type') || '';
-    const correctedType = isUsableContentType(upstreamType) ? null : contentTypeFromFilename(filename);
-    const effectiveType = correctedType || upstreamType;
+    const byExt = contentTypeFromFilename(filename);
+    // Prefer extension mapping when upstream is missing/generic, so .txt opens as text.
+    const correctedType = isUsableContentType(upstreamType) ? null : byExt;
+    const effectiveType = correctedType || upstreamType || byExt || '';
     const inline = isPreviewableContent(effectiveType) || isPreviewableFilename(filename);
 
-    if (!correctedType && !inline) {
+    if (!correctedType && !inline && !byExt) {
         return response;
     }
 
     const headers = new Headers(response.headers);
     if (correctedType) {
         headers.set('Content-Type', correctedType);
+    } else if (byExt && shouldForceTextType(byExt, upstreamType)) {
+        headers.set('Content-Type', byExt);
     }
     if (inline) {
-        headers.set('Content-Disposition', `inline; filename="${escapeFilename(filename)}"`);
+        // Drop upstream attachment disposition (Telegram often forces download).
+        headers.delete('Content-Disposition');
+        headers.set(
+            'Content-Disposition',
+            `inline; filename="${escapeFilename(displayFilename(filename))}"`
+        );
     }
 
     return new Response(response.body, {
@@ -179,6 +188,11 @@ function withFileHeaders(response, filename) {
 
 function isUsableContentType(contentType) {
     return contentType !== '' && !contentType.startsWith('application/octet-stream');
+}
+
+function shouldForceTextType(mappedType, upstreamType) {
+    return mappedType.startsWith('text/')
+        && (!upstreamType || upstreamType.startsWith('application/octet-stream'));
 }
 
 // svg is deliberately absent: serving user uploads as image/svg+xml would allow
@@ -206,6 +220,13 @@ const CONTENT_TYPES_BY_EXTENSION = {
     flac: 'audio/flac',
     aac: 'audio/aac',
     pdf: 'application/pdf',
+    txt: 'text/plain; charset=utf-8',
+    text: 'text/plain; charset=utf-8',
+    log: 'text/plain; charset=utf-8',
+    md: 'text/markdown; charset=utf-8',
+    csv: 'text/csv; charset=utf-8',
+    json: 'application/json; charset=utf-8',
+    xml: 'application/xml; charset=utf-8',
 };
 
 function contentTypeFromFilename(filename) {
@@ -217,13 +238,26 @@ function isPreviewableContent(contentType) {
     return contentType.startsWith('image/')
         || contentType.startsWith('video/')
         || contentType.startsWith('audio/')
+        || contentType.startsWith('text/')
+        || contentType.startsWith('application/json')
+        || contentType.startsWith('application/xml')
         || contentType.startsWith('application/pdf');
 }
 
 function isPreviewableFilename(filename) {
-    return /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp|apng|mp4|m4v|mov|webm|ogv|mp3|m4a|ogg|oga|wav|flac|aac|pdf)$/i.test(String(filename));
+    return /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp|apng|mp4|m4v|mov|webm|ogv|mp3|m4a|ogg|oga|wav|flac|aac|pdf|txt|text|log|md|csv|json|xml)$/i.test(String(filename));
+}
+
+function displayFilename(filename) {
+    const base = String(filename).split(/[/\\]/).pop() || 'file';
+    // Telegram file ids are long; keep a short download/tab name with extension.
+    if (base.length > 48) {
+        const ext = base.includes('.') ? base.split('.').pop() : '';
+        return ext ? `file.${ext}` : 'file';
+    }
+    return base;
 }
 
 function escapeFilename(filename) {
-    return String(filename).replace(/["\\]/g, '_');
+    return String(filename).replace(/["\\\r\n]/g, '_');
 }
