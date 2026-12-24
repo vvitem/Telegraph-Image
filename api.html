@@ -36,7 +36,6 @@
       border: 1px solid var(--line); border-radius: 16px; padding: 28px 26px;
     }
     #doc :first-child { margin-top: 0; }
-    #doc h1, #doc h2, #doc h3 { line-height: 1.3; }
     #doc h1 { font-size: 1.6rem; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
     #doc h2 { font-size: 1.25rem; margin-top: 1.8em; }
     #doc h3 { font-size: 1.05rem; margin-top: 1.4em; color: #d7e3f2; }
@@ -65,136 +64,77 @@
   <div class="wrap">
     <div class="top">
       <a class="primary" href="/">返回上传页</a>
-      <a href="/admin.html">管理后台</a>
       <a href="/API.md" target="_blank" rel="noopener">原始 Markdown</a>
-      <a href="https://github.com/vvitem/Telegraph-Image/blob/main/API.md" target="_blank" rel="noopener">GitHub</a>
     </div>
     <h1 class="page-title">API 文档</h1>
-    <p class="sub">在线版 · 源文件 <code>/API.md</code> · 基址 <code id="base-label"></code></p>
+    <p class="sub">仅公开上传与获取接口 · 基址 <code id="base-label"></code></p>
     <div id="doc">
 <h1>Telegraph-Image API 文档</h1>
-<blockquote><p>本文档对应当前部署（fork 定制版），基址示例：<code>{ORIGIN}</code>  </p></blockquote>
-<blockquote><p>下文用 <code>{ORIGIN}</code> 表示你的图床根地址（无末尾 <code>/</code>）。</p></blockquote>
-<h2 id="目录">目录</h2>
-<ul><li><a href="#鉴权" rel="noopener">鉴权</a></li><li><a href="#公开接口" rel="noopener">公开接口</a></li></ul>
-<p>  - <a href="#get-apiconfig" rel="noopener">GET /api/config</a></p>
-<p>  - <a href="#get-apibingwallpaper" rel="noopener">GET /api/bing/wallpaper</a></p>
+<blockquote><p>公开接口：上传文件、获取文件。  </p></blockquote>
+<blockquote><p>下文用 <code>{ORIGIN}</code> 表示图床根地址（无末尾 <code>/</code>），例如 <code>{ORIGIN}</code>。</p></blockquote>
+<h2>目录</h2>
+<ul><li><a href="#鉴权" rel="noopener">鉴权</a></li><li><a href="#获取文件" rel="noopener">获取文件</a></li></ul>
 <p>  - <a href="#get-fileid" rel="noopener">GET /file/{id}</a></p>
-<ul><li><a href="#上传接口" rel="noopener">上传接口</a></li></ul>
+<ul><li><a href="#上传文件" rel="noopener">上传文件</a></li></ul>
 <p>  - <a href="#post-upload" rel="noopener">POST /upload</a></p>
 <p>  - <a href="#分片上传总览" rel="noopener">分片上传总览</a></p>
 <p>  - <a href="#post-apiuploadinit" rel="noopener">POST /api/upload/init</a></p>
 <p>  - <a href="#put-apiuploadchunk" rel="noopener">PUT /api/upload/chunk</a></p>
 <p>  - <a href="#get-apiuploadstatus" rel="noopener">GET /api/upload/status</a></p>
 <p>  - <a href="#post-apiuploadcomplete" rel="noopener">POST /api/upload/complete</a></p>
-<ul><li><a href="#管理后台接口" rel="noopener">管理后台接口</a></li></ul>
-<p>  - <a href="#get-apimanagecheck" rel="noopener">GET /api/manage/check</a></p>
-<p>  - <a href="#get-apimanagelogin" rel="noopener">GET /api/manage/login</a></p>
-<p>  - <a href="#get-apimanagelogout" rel="noopener">GET /api/manage/logout</a></p>
-<p>  - <a href="#get-apimanageupload-pass" rel="noopener">GET /api/manage/upload-pass</a></p>
-<p>  - <a href="#get-apimanagelist" rel="noopener">GET /api/manage/list</a></p>
-<p>  - <a href="#get-apimanagedeleteid" rel="noopener">GET /api/manage/delete/{id}</a></p>
-<p>  - <a href="#get-apimanageblockid" rel="noopener">GET /api/manage/block/{id}</a></p>
-<p>  - <a href="#get-apimanagewhiteid" rel="noopener">GET /api/manage/white/{id}</a></p>
-<p>  - <a href="#get-apimanageeditnameid" rel="noopener">GET /api/manage/editName/{id}</a></p>
-<p>  - <a href="#get-apimanagetogglelikeid" rel="noopener">GET /api/manage/toggleLike/{id}</a></p>
-<ul><li><a href="#错误与限制" rel="noopener">错误与限制</a></li><li><a href="#picgo--第三方工具" rel="noopener">PicGo / 第三方工具</a></li></ul>
+<ul><li><a href="#错误与限制" rel="noopener">错误与限制</a></li><li><a href="#调用示例" rel="noopener">调用示例</a></li></ul>
 <hr>
-<h2 id="鉴权">鉴权</h2>
-<h3>上传鉴权（<code>/upload</code>、<code>/api/upload/*</code>）</h3>
-<p>当前部署开启了上传密码（仅 <code>UPLOAD_BASIC_PASS</code>，无用户名）。任选其一：</p>
+<h2>鉴权</h2>
+<p>上传相关接口（<code>/upload</code>、<code>/api/upload/*</code>）需要上传密码。</p>
 <table>
 <tr><th>方式</th><th>用法</th></tr>
-<tr><td><strong>推荐</strong> Header</td><td><code>X-Upload-Password: &lt;UPLOAD_BASIC_PASS&gt;</code></td></tr>
-<tr><td>HTTP Basic（密码模式）</td><td><code>Authorization: Basic base64(&quot;:&quot; + password)</code> 或任意用户名 + 正确密码</td></tr>
-<tr><td>管理后台会话</td><td>浏览器已登录 <code>/admin</code> 后，同域请求可带上 admin 的 Basic Auth</td></tr>
+<tr><td><strong>推荐</strong></td><td>Header：<code>X-Upload-Password: &lt;UPLOAD_BASIC_PASS&gt;</code></td></tr>
+<tr><td>备选</td><td>HTTP Basic：密码为 <code>UPLOAD_BASIC_PASS</code>（用户名可空或任意）</td></tr>
 </table>
-<p>未带凭证时返回：</p>
+<p>未带凭证时：</p>
 <pre><code>HTTP/1.1 401
 Content-Type: application/json
 
 {&quot;error&quot;:&quot;Upload password required&quot;}</code></pre>
-<h3>管理后台鉴权（<code>/api/manage/*</code>）</h3>
-<p>使用 HTTP Basic Auth：</p>
-<pre><code>Authorization: Basic base64(&quot;&lt;BASIC_USER&gt;:&lt;BASIC_PASS&gt;&quot;)</code></pre>
-<p>未登录时返回 <code>401</code>，并带 <code>WWW-Authenticate: Basic realm=&quot;my scope&quot;</code>。</p>
+<p>获取文件（<code>GET /file/{id}</code>）<strong>不需要</strong>上传密码。</p>
 <hr>
-<h2 id="公开接口">公开接口</h2>
-<h3>GET /api/config</h3>
-<p>站点配置与部署自检（<strong>不需要鉴权</strong>，不返回密钥）。</p>
-<p><strong>响应示例</strong></p>
-<pre><code>{
-  &quot;siteName&quot;: &quot;My Image Host&quot;,
-  &quot;siteTitle&quot;: &quot;My Image Host&quot;,
-  &quot;backgroundImage&quot;: &quot;&quot;,
-  &quot;enableShortUrls&quot;: true,
-  &quot;uploadRequiresAuth&quot;: true,
-  &quot;showAdminEntry&quot;: true,
-  &quot;ready&quot;: true,
-  &quot;setup&quot;: {
-    &quot;storage&quot;: &quot;ok&quot;,
-    &quot;storageProvider&quot;: &quot;telegram&quot;,
-    &quot;dashboard&quot;: &quot;ok&quot;,
-    &quot;moderation&quot;: &quot;none&quot;
-  },
-  &quot;problems&quot;: []
-}</code></pre>
-<table>
-<tr><th>字段</th><th>说明</th></tr>
-<tr><td><code>ready</code></td><td>存储配置是否可用</td></tr>
-<tr><td><code>uploadRequiresAuth</code></td><td>是否需要上传密码</td></tr>
-<tr><td><code>enableShortUrls</code></td><td>是否启用短链</td></tr>
-<tr><td><code>problems</code></td><td>配置问题列表（仅状态文案，无密钥）</td></tr>
-</table>
-<pre><code>curl -sS &quot;{ORIGIN}/api/config&quot;</code></pre>
-<hr>
-<h3>GET /api/bing/wallpaper</h3>
-<p>首页背景图数据（Bing），<strong>不需要鉴权</strong>。</p>
-<p><strong>响应示例</strong></p>
-<pre><code>{
-  &quot;status&quot;: true,
-  &quot;message&quot;: &quot;操作成功&quot;,
-  &quot;data&quot;: [ /* Bing images[] */ ]
-}</code></pre>
-<pre><code>curl -sS &quot;{ORIGIN}/api/bing/wallpaper&quot;</code></pre>
-<hr>
+<h2>获取文件</h2>
 <h3>GET /file/{id}</h3>
-<p>取回已上传文件。<code>{id}</code> 为完整文件 id（含扩展名）或短链 id。</p>
-<ul><li>图片 / 音视频 / PDF / 常见文本与配置格式：浏览器内联展示（<code>Content-Disposition: inline</code>）</li><li><code>.exe</code> 等二进制：通常触发下载</li><li>文本类扩展包括：<code>txt</code>、<code>yaml</code>/<code>yml</code>、<code>json</code>、<code>md</code>、<code>xml</code>、<code>toml</code>、源码扩展等</li></ul>
-<pre><code>curl -sSI &quot;{ORIGIN}/file/&lt;id&gt;&quot;
-# 或直接浏览器打开
-open &quot;{ORIGIN}/file/&lt;id&gt;&quot;</code></pre>
+<p>取回已上传文件。<code>{id}</code> 为上传返回的文件 id（含扩展名）或短链 id。</p>
+<ul><li>图片 / 音视频 / PDF / 常见文本与配置格式：浏览器内联展示</li><li>二进制（如 <code>.exe</code>）：通常触发下载</li></ul>
 <p>完整 URL = <code>{ORIGIN}</code> + 上传接口返回的 <code>src</code>。</p>
+<pre><code>curl -sSI &quot;{ORIGIN}/file/&lt;id&gt;&quot;
+# 浏览器直接打开
+# {ORIGIN}/file/&lt;id&gt;</code></pre>
 <hr>
-<h2 id="上传接口">上传接口</h2>
+<h2>上传文件</h2>
 <h3>POST /upload</h3>
-<p>整文件一次上传（小文件推荐；网页端对 ≤256KB 走此路径）。</p>
+<p>整文件一次上传（小文件推荐）。</p>
 <p><strong>请求</strong></p>
-<ul><li>Method: <code>POST</code></li><li>Content-Type: <code>multipart/form-data</code></li><li>字段名：<code>file</code>（单个文件）</li><li>Header：<code>X-Upload-Password</code>（若开启上传保护）</li></ul>
-<p><strong>成功响应</strong> <code>200</code></p>
+<ul><li>Method: <code>POST</code></li><li>Content-Type: <code>multipart/form-data</code></li><li>字段名：<code>file</code></li><li>Header：<code>X-Upload-Password</code></li></ul>
+<p><strong>成功</strong> <code>200</code></p>
 <pre><code>[{ &quot;src&quot;: &quot;/file/AbC123&quot; }]</code></pre>
-<p>开启短链时 <code>src</code> 为短路径；完整访问地址为 <code>{ORIGIN}/file/...</code>。</p>
-<p><strong>失败响应</strong></p>
+<p>访问地址：<code>{ORIGIN}</code> + <code>src</code>。</p>
+<p><strong>失败</strong></p>
 <pre><code>{ &quot;error&quot;: &quot;错误信息&quot; }</code></pre>
 <pre><code>curl -sS -F &quot;file=@./demo.png&quot; \
   -H &quot;X-Upload-Password: YOUR_UPLOAD_PASS&quot; \
   &quot;{ORIGIN}/upload&quot;</code></pre>
 <hr>
 <h3>分片上传总览</h3>
-<p>适用于大文件与断点续传。网页端对 <strong>&gt;256KB</strong> 自动使用。</p>
+<p>适用于大文件与断点续传。</p>
 <table>
 <tr><th>常量</th><th>值</th></tr>
 <tr><td>分片大小</td><td>4 MiB</td></tr>
-<tr><td>单文件上限</td><td>50 MiB（Telegram Bot API）</td></tr>
-<tr><td>会话有效期</td><td>约 24 小时（KV TTL）</td></tr>
-<tr><td>稳定可打开建议</td><td>≤20 MiB（Telegram <code>getFile</code> 限制）</td></tr>
+<tr><td>单文件上限</td><td>50 MiB</td></tr>
+<tr><td>会话有效期</td><td>约 24 小时</td></tr>
+<tr><td>稳定打开建议</td><td>≤20 MiB</td></tr>
 </table>
 <p>流程：</p>
-<ol><li><code>POST /api/upload/init</code> → 得到 <code>uploadId</code>、<code>chunkSize</code>、<code>totalChunks</code></li><li>按序（或只补缺失）<code>PUT /api/upload/chunk?...</code></li><li><code>GET /api/upload/status?...</code> 查询已收分片（断点续传）</li><li><code>POST /api/upload/complete</code> → 合并并入库，返回与 <code>/upload</code> 相同结构</li></ol>
-<p>断点续传：客户端用「文件名 + 大小 + lastModified」记住 <code>uploadId</code>，中断后调 <code>status</code> 只上传 <code>missing</code> 分片。</p>
+<ol><li><code>POST /api/upload/init</code> → <code>uploadId</code>、<code>chunkSize</code>、<code>totalChunks</code></li><li><code>PUT /api/upload/chunk?uploadId=&amp;index=</code> 上传各分片</li><li>（可选）<code>GET /api/upload/status?uploadId=</code> 查缺失分片</li><li><code>POST /api/upload/complete</code> → 与 <code>/upload</code> 相同返回</li></ol>
+<p>断点续传：记住 <code>uploadId</code>，中断后调 <code>status</code>，只补 <code>missing</code> 分片。</p>
 <hr>
 <h3>POST /api/upload/init</h3>
-<p>创建分片会话。</p>
 <p><strong>请求体</strong> <code>application/json</code></p>
 <pre><code>{
   &quot;fileName&quot;: &quot;report.pdf&quot;,
@@ -204,7 +144,7 @@ open &quot;{ORIGIN}/file/&lt;id&gt;&quot;</code></pre>
 <table>
 <tr><th>字段</th><th>必填</th><th>说明</th></tr>
 <tr><td><code>fileName</code></td><td>是</td><td>原始文件名</td></tr>
-<tr><td><code>fileSize</code></td><td>是</td><td>字节数，<code>1 … 52428800</code></td></tr>
+<tr><td><code>fileSize</code></td><td>是</td><td>字节数，最大 <code>52428800</code>（50MB）</td></tr>
 <tr><td><code>contentType</code></td><td>否</td><td>默认 <code>application/octet-stream</code></td></tr>
 </table>
 <p><strong>成功响应</strong></p>
@@ -229,7 +169,7 @@ open &quot;{ORIGIN}/file/&lt;id&gt;&quot;</code></pre>
 <tr><td><code>index</code></td><td>分片下标，从 <code>0</code> 开始</td></tr>
 </table>
 <p><strong>Body</strong>：原始二进制（<code>Content-Type: application/octet-stream</code>）  </p>
-<p>末片大小 = <code>fileSize - chunkSize * (totalChunks - 1)</code>，其余片必须正好 <code>chunkSize</code>。</p>
+<p>非末片长度必须为 <code>chunkSize</code>；末片为剩余字节。</p>
 <p><strong>成功响应</strong></p>
 <pre><code>{
   &quot;ok&quot;: true,
@@ -238,17 +178,15 @@ open &quot;{ORIGIN}/file/&lt;id&gt;&quot;</code></pre>
   &quot;received&quot;: 1,
   &quot;totalChunks&quot;: 3
 }</code></pre>
-<pre><code># 假设 uploadId、index、分片文件 part.0
-curl -sS -X PUT \
+<pre><code>curl -sS -X PUT \
   &quot;{ORIGIN}/api/upload/chunk?uploadId=UUID&amp;index=0&quot; \
   -H &quot;Content-Type: application/octet-stream&quot; \
   -H &quot;X-Upload-Password: YOUR_UPLOAD_PASS&quot; \
   --data-binary @part.0</code></pre>
 <hr>
 <h3>GET /api/upload/status</h3>
-<p>查询会话进度（断点续传用）。</p>
+<p>查询分片进度（断点续传）。</p>
 <p><strong>Query</strong>：<code>uploadId</code></p>
-<p><strong>成功响应</strong></p>
 <pre><code>{
   &quot;uploadId&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;,
   &quot;fileName&quot;: &quot;report.pdf&quot;,
@@ -263,134 +201,56 @@ curl -sS -X PUT \
   -H &quot;X-Upload-Password: YOUR_UPLOAD_PASS&quot;</code></pre>
 <hr>
 <h3>POST /api/upload/complete</h3>
-<p>合并分片并上传到 Telegram，写入元数据。</p>
+<p>合并分片并完成上传。</p>
 <p><strong>请求体</strong></p>
 <pre><code>{ &quot;uploadId&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot; }</code></pre>
-<p><strong>成功响应</strong>（与 <code>/upload</code> 相同）</p>
+<p><strong>成功</strong>（同 <code>/upload</code>）</p>
 <pre><code>[{ &quot;src&quot;: &quot;/file/AbC123&quot; }]</code></pre>
-<p><strong>常见错误</strong></p>
 <table>
 <tr><th>HTTP</th><th>含义</th></tr>
 <tr><td><code>404</code></td><td>会话不存在或已过期</td></tr>
-<tr><td><code>409</code></td><td>仍有缺失分片，<code>missing</code> 数组会列出</td></tr>
-<tr><td><code>500</code></td><td>合并失败或 Telegram 上传失败</td></tr>
+<tr><td><code>409</code></td><td>仍有缺失分片（响应含 <code>missing</code>）</td></tr>
+<tr><td><code>500</code></td><td>合并或上游存储失败</td></tr>
 </table>
 <pre><code>curl -sS -X POST &quot;{ORIGIN}/api/upload/complete&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -H &quot;X-Upload-Password: YOUR_UPLOAD_PASS&quot; \
   -d &#x27;{&quot;uploadId&quot;:&quot;UUID&quot;}&#x27;</code></pre>
 <hr>
-<h2 id="管理后台接口">管理后台接口</h2>
-<p>以下均需 <strong>Admin Basic Auth</strong>（<code>BASIC_USER</code> / <code>BASIC_PASS</code>），且需绑定 KV（<code>img_url</code>）。  </p>
-<p>页面入口：<code>{ORIGIN}/admin.html</code></p>
-<h3>GET /api/manage/check</h3>
-<p>检查是否已通过后台鉴权。</p>
-<table>
-<tr><th>响应正文</th><th>含义</th></tr>
-<tr><td><code>true</code></td><td>已登录（Basic Auth 有效）</td></tr>
-<tr><td><code>Not using basic auth.</code></td><td>未配置 <code>BASIC_USER</code></td></tr>
-</table>
-<pre><code>curl -sS -u &quot;ADMIN_USER:ADMIN_PASS&quot; &quot;{ORIGIN}/api/manage/check&quot;</code></pre>
-<hr>
-<h3>GET /api/manage/login</h3>
-<p>触发浏览器 Basic Auth 流程后，<strong>302</strong> 跳转到 <code>/admin.html</code>。</p>
-<hr>
-<h3>GET /api/manage/logout</h3>
-<p>返回 <code>401 Logged out.</code>，用于清浏览器登录态。</p>
-<hr>
-<h3>GET /api/manage/upload-pass</h3>
-<p>返回上传密码，供首页在 admin 登录后自动填充（勿在前端公开页面无鉴权调用）。</p>
-<p><strong>成功响应</strong></p>
-<pre><code>{ &quot;configured&quot;: true, &quot;password&quot;: &quot;******&quot; }</code></pre>
-<p>未配置上传密码时：<code>{ &quot;configured&quot;: false, &quot;password&quot;: &quot;&quot; }</code>。</p>
-<pre><code>curl -sS -u &quot;ADMIN_USER:ADMIN_PASS&quot; &quot;{ORIGIN}/api/manage/upload-pass&quot;</code></pre>
-<hr>
-<h3>GET /api/manage/list</h3>
-<p>列出已记录文件（KV 元数据）。</p>
-<p><strong>Query</strong></p>
-<table>
-<tr><th>参数</th><th>默认</th><th>说明</th></tr>
-<tr><td><code>limit</code></td><td><code>100</code></td><td>1–1000</td></tr>
-<tr><td><code>cursor</code></td><td>—</td><td>分页游标</td></tr>
-<tr><td><code>prefix</code></td><td>—</td><td>按 key 前缀过滤</td></tr>
-</table>
-<p><strong>响应</strong>：Cloudflare KV <code>list</code> 结构，并过滤内部键（如 <code>upload:*</code>、<code>short:*</code>）。</p>
-<pre><code>curl -sS -u &quot;ADMIN_USER:ADMIN_PASS&quot; \
-  &quot;{ORIGIN}/api/manage/list?limit=100&quot;</code></pre>
-<hr>
-<h3>GET /api/manage/delete/{id}</h3>
-<p>删除记录（及短链映射）。<strong>不删除</strong> Telegram 频道里的源文件。</p>
-<p><strong>响应</strong>：被删 id 的 JSON 字符串。</p>
-<pre><code>curl -sS -u &quot;ADMIN_USER:ADMIN_PASS&quot; \
-  &quot;{ORIGIN}/api/manage/delete/&lt;id&gt;&quot;</code></pre>
-<hr>
-<h3>GET /api/manage/block/{id}</h3>
-<p>加入黑名单（<code>ListType=Block</code>），之后访问 <code>/file/{id}</code> 会被拦截/跳转。</p>
-<p><strong>响应</strong>：更新后的 metadata JSON。</p>
-<hr>
-<h3>GET /api/manage/white/{id}</h3>
-<p>加入白名单（<code>ListType=White</code>）。</p>
-<p><strong>响应</strong>：更新后的 metadata JSON。</p>
-<hr>
-<h3>GET /api/manage/editName/{id}</h3>
-<p>修改展示文件名。</p>
-<p><strong>Query</strong>：<code>newName=&lt;新名称&gt;</code></p>
-<p><strong>响应</strong></p>
-<pre><code>{ &quot;success&quot;: true, &quot;fileName&quot;: &quot;新名称&quot; }</code></pre>
-<pre><code>curl -sS -u &quot;ADMIN_USER:ADMIN_PASS&quot; \
-  &quot;{ORIGIN}/api/manage/editName/&lt;id&gt;?newName=hello.png&quot;</code></pre>
-<hr>
-<h3>GET /api/manage/toggleLike/{id}</h3>
-<p>切换 <code>liked</code> 布尔值。</p>
-<p><strong>响应</strong></p>
-<pre><code>{ &quot;success&quot;: true, &quot;liked&quot;: true }</code></pre>
-<hr>
-<h2 id="错误与限制">错误与限制</h2>
+<h2>错误与限制</h2>
 <table>
 <tr><th>场景</th><th>说明</th></tr>
-<tr><td>单文件大小</td><td>上传上限 <strong>50MB</strong>；稳定打开建议 <strong>≤20MB</strong></td></tr>
+<tr><td>单文件大小</td><td>上限 <strong>50MB</strong>；稳定打开建议 <strong>≤20MB</strong></td></tr>
 <tr><td>分片</td><td>4MB/片；会话约 24h</td></tr>
-<tr><td>Telegram 速率</td><td>约 <strong>20 条消息/分钟/频道</strong>，批量请控速</td></tr>
-<tr><td>Cloudflare 免费</td><td>Pages Functions 约 10 万请求/天；KV 读写有免费额度</td></tr>
-<tr><td>删除记录</td><td>只删列表/短链，频道原图仍在</td></tr>
+<tr><td>速率</td><td>约 <strong>20 次上传/分钟</strong>（Telegram 频道限制）</td></tr>
+<tr><td>错误体</td><td><code>{&quot;error&quot;:&quot;message&quot;}</code></td></tr>
 </table>
-<p>通用错误体：</p>
-<pre><code>{ &quot;error&quot;: &quot;message&quot; }</code></pre>
 <hr>
-<h2 id="picgo-第三方工具">PicGo / 第三方工具</h2>
-<p>自定义图床可对接：</p>
-<table>
-<tr><th>项</th><th>值</th></tr>
-<tr><td>API</td><td><code>{ORIGIN}/upload</code></td></tr>
-<tr><td>方法</td><td><code>POST</code></td></tr>
-<tr><td>表单字段</td><td><code>file</code></td></tr>
-<tr><td>额外 Header</td><td><code>X-Upload-Password: &lt;UPLOAD_BASIC_PASS&gt;</code></td></tr>
-<tr><td>URL 前缀</td><td><code>{ORIGIN}</code></td></tr>
-<tr><td>返回路径</td><td>JSON 数组第 0 项的 <code>src</code></td></tr>
-</table>
-<p>示例（curl）：</p>
+<h2>调用示例</h2>
+<h3>整文件上传并得到可访问链接</h3>
 <pre><code>BASE=&quot;{ORIGIN}&quot;
 PASS=&quot;YOUR_UPLOAD_PASS&quot;
 
 RESP=$(curl -sS -F &quot;file=@./demo.png&quot; -H &quot;X-Upload-Password: $PASS&quot; &quot;$BASE/upload&quot;)
 SRC=$(python3 -c &#x27;import json,sys; print(json.load(sys.stdin)[0][&quot;src&quot;])&#x27; &lt;&lt;&lt;&quot;$RESP&quot;)
 echo &quot;$BASE$SRC&quot;</code></pre>
-<p>分片上传伪代码：</p>
+<h3>分片上传伪代码</h3>
 <pre><code>init = POST /api/upload/init { fileName, fileSize, contentType }
-for index in 0 .. totalChunks-1:
-  if index in status.missing:   # 或首次全传
-    PUT /api/upload/chunk?uploadId&amp;index  body=bytes[index]
+for index in missing_or_all_chunks:
+  PUT /api/upload/chunk?uploadId&amp;index  body=bytes[index]
 POST /api/upload/complete { uploadId }
-→ [{ src }]</code></pre>
-<hr>
-<h2 id="页面入口">页面入口</h2>
+→ [{ src }]
+→ 访问 {ORIGIN}{src}</code></pre>
+<h3>PicGo / 自定义图床</h3>
 <table>
-<tr><th>路径</th><th>说明</th></tr>
-<tr><td><code>/</code> 或 <code>/index.html</code></td><td>上传页</td></tr>
-<tr><td><code>/admin.html</code></td><td>管理后台</td></tr>
-<tr><td><code>/file/{id}</code></td><td>文件访问</td></tr>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>API</td><td><code>{ORIGIN}/upload</code></td></tr>
+<tr><td>方法</td><td><code>POST</code></td></tr>
+<tr><td>表单字段</td><td><code>file</code></td></tr>
+<tr><td>Header</td><td><code>X-Upload-Password: &lt;UPLOAD_BASIC_PASS&gt;</code></td></tr>
+<tr><td>URL 前缀</td><td><code>{ORIGIN}</code></td></tr>
+<tr><td>返回</td><td>JSON 数组 <code>[0].src</code></td></tr>
 </table>
-<p>密钥只放在 Cloudflare 环境变量 / 本机 <code>~/.cloudflared/imgbed-secrets.env</code>，不要写进仓库或公开文档正文。</p>
     </div>
   </div>
   <script>
