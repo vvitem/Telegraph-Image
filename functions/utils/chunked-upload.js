@@ -1,7 +1,7 @@
 import { jsonResponse } from './http.js';
 
 export const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MiB
-export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // client/chunk session cap (Telegram still ~50MB)
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // Telegram Bot API upload ceiling
 export const UPLOAD_TTL_SECONDS = 24 * 60 * 60;
 
 export function metaKey(uploadId) {
