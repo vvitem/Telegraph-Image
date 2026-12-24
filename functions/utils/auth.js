@@ -62,33 +62,50 @@ function plainTextHeaders(reason) {
   };
 }
 
-export function authenticateUploadRequest(request, env) {
-  const hasUser = !isEmptyBinding(env.UPLOAD_BASIC_USER);
-  const hasPass = !isEmptyBinding(env.UPLOAD_BASIC_PASS);
+export function uploadPasswordConfigured(env) {
+  return !isEmptyBinding(env.UPLOAD_BASIC_PASS);
+}
 
-  if (!hasUser && !hasPass) {
+export function authenticateUploadRequest(request, env) {
+  // Password-only upload protection. UPLOAD_BASIC_USER is optional legacy;
+  // when unset, clients send X-Upload-Password (homepage form / admin sync).
+  if (!uploadPasswordConfigured(env)) {
     return null;
   }
 
-  if (!hasUser || !hasPass) {
-    return jsonResponse(
-      { error: 'UPLOAD_BASIC_USER and UPLOAD_BASIC_PASS must both be configured to protect uploads' },
-      { status: 500 }
-    );
+  const headerPass = request.headers.get('X-Upload-Password');
+  if (headerPass != null && headerPass === env.UPLOAD_BASIC_PASS) {
+    return null;
   }
 
-  if (!request.headers.has('Authorization')) {
-    return basicAuthChallengeResponse();
-  }
+  if (request.headers.has('Authorization')) {
+    const credentials = basicAuthentication(request);
+    if (credentials instanceof Response) {
+      return credentials;
+    }
 
-  const credentials = basicAuthentication(request);
-  if (credentials instanceof Response) {
-    return credentials;
-  }
+    // Admin session (same Basic Auth realm) may upload without the form.
+    const hasAdmin =
+      !isEmptyBinding(env.BASIC_USER) &&
+      !isEmptyBinding(env.BASIC_PASS) &&
+      env.BASIC_USER === credentials.user &&
+      env.BASIC_PASS === credentials.pass;
+    if (hasAdmin) {
+      return null;
+    }
 
-  if (env.UPLOAD_BASIC_USER !== credentials.user || env.UPLOAD_BASIC_PASS !== credentials.pass) {
+    // Legacy Basic Auth: user optional; password must match UPLOAD_BASIC_PASS.
+    const userOk =
+      isEmptyBinding(env.UPLOAD_BASIC_USER) ||
+      env.UPLOAD_BASIC_USER === credentials.user;
+    if (userOk && env.UPLOAD_BASIC_PASS === credentials.pass) {
+      return null;
+    }
+
     return unauthorizedResponse('Invalid upload credentials.');
   }
 
-  return null;
+  // No credentials: JSON 401 without WWW-Authenticate so XHR UIs can show a form
+  // instead of a browser Basic Auth popup that never appears for XHR.
+  return jsonResponse({ error: 'Upload password required' }, { status: 401 });
 }

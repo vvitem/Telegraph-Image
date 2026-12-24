@@ -143,6 +143,19 @@ footer a:hover { opacity: .75; }
 .btn.small { padding: 7px 14px; font-size: 12px; gap: 6px; }
 .btn .icon { width: 13px; height: 13px; }
 #file-input { display: none; }
+.upload-pass {
+  width: 100%; max-width: 240px; display: none; flex-direction: column; gap: 6px; align-items: stretch;
+}
+.upload-pass.visible { display: flex; }
+.upload-pass label {
+  font-size: 12px; color: #7c8899; text-align: center;
+}
+.upload-pass input {
+  border: 1px solid #e0e5ea; border-radius: 10px; padding: 9px 12px;
+  font: 13px/1.3 inherit; font-family: inherit; color: var(--ink); background: #fff;
+}
+.upload-pass input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(2,151,248,.15); }
+.upload-pass .hint-mini { font-size: 11px; color: #9aa3af; text-align: center; line-height: 1.4; }
 
 /* ---- right: results ---- */
 .results { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -284,6 +297,11 @@ footer a:hover { opacity: .75; }
             </svg>
           </div>
           <p class="hint"><b>点击、拖拽或粘贴上传</b>支持批量上传<br>图片 / 视频 / 音频 / 文档</p>
+          <div class="upload-pass" id="upload-pass-box">
+            <label for="upload-pass">上传密码</label>
+            <input id="upload-pass" type="password" autocomplete="current-password" placeholder="输入上传密码">
+            <div class="hint-mini">登录管理后台后可自动填充；也可在此手动输入</div>
+          </div>
           <button class="btn" type="button" id="pick"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16.5V4.5m0 0L7.25 9.25M12 4.5l4.75 4.75M4 16.5v2.25A1.75 1.75 0 0 0 5.75 20.5h12.5A1.75 1.75 0 0 0 20 18.75V16.5"/></svg><span>选择上传文件</span></button>
         </div>
       </div>
@@ -364,6 +382,59 @@ footer a:hover { opacity: .75; }
     }).catch(function () { /* gradient fallback already painted */ });
   })();
 
+  var UPLOAD_PASS_KEY = 'imgbed_upload_pass';
+  var uploadPassInput = document.getElementById('upload-pass');
+  var uploadPassBox = document.getElementById('upload-pass-box');
+  var uploadRequiresAuth = false;
+
+  function getUploadPass() {
+    return (uploadPassInput && uploadPassInput.value) || '';
+  }
+
+  function setUploadPass(value, persist) {
+    if (!uploadPassInput) return;
+    uploadPassInput.value = value || '';
+    if (persist) {
+      try {
+        if (value) localStorage.setItem(UPLOAD_PASS_KEY, value);
+        else localStorage.removeItem(UPLOAD_PASS_KEY);
+      } catch (e) { /* ignore quota / private mode */ }
+    }
+  }
+
+  function loadStoredUploadPass() {
+    try {
+      return localStorage.getItem(UPLOAD_PASS_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // After /admin login, browser Basic Auth is reused here to fetch the upload password.
+  function syncUploadPassFromAdmin() {
+    return fetch('/api/manage/upload-pass', { credentials: 'include' })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then(function (data) {
+        if (data && data.configured && data.password) {
+          setUploadPass(data.password, true);
+          return true;
+        }
+        return false;
+      })
+      .catch(function () { return false; });
+  }
+
+  if (uploadPassInput) {
+    uploadPassInput.addEventListener('change', function () {
+      setUploadPass(uploadPassInput.value, true);
+    });
+    uploadPassInput.addEventListener('click', function (event) { event.stopPropagation(); });
+    uploadPassInput.addEventListener('keydown', function (event) { event.stopPropagation(); });
+  }
+
   // ---- site config (/api/config) ----
   fetch('/api/config').then(function (res) {
     if (!res.ok) throw new Error('config unavailable');
@@ -386,6 +457,12 @@ footer a:hover { opacity: .75; }
     if (config.showAdminEntry === false) {
       var adminLink = document.getElementById('admin-link');
       if (adminLink) adminLink.remove();
+    }
+    uploadRequiresAuth = !!config.uploadRequiresAuth;
+    if (uploadRequiresAuth && uploadPassBox) {
+      uploadPassBox.classList.add('visible');
+      setUploadPass(loadStoredUploadPass(), false);
+      syncUploadPassFromAdmin();
     }
     renderSetupProblems(config.problems);
   }).catch(function () { /* defaults already in markup */ });
@@ -522,6 +599,17 @@ footer a:hover { opacity: .75; }
 
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '/upload');
+    xhr.withCredentials = true;
+    if (uploadRequiresAuth) {
+      var pass = getUploadPass();
+      if (!pass) {
+        failItem(item, file, '请先填写上传密码（或先登录管理后台）');
+        activeUploads--;
+        pumpQueue();
+        return;
+      }
+      xhr.setRequestHeader('X-Upload-Password', pass);
+    }
 
     xhr.upload.onprogress = function (event) {
       if (event.lengthComputable) {

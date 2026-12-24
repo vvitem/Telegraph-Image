@@ -290,6 +290,15 @@
           console.log(result);
           if (result == "true") {
             this.showLogoutButton = true;
+            // Sync upload password into localStorage for the homepage form.
+            fetch("./api/manage/upload-pass", { credentials: "include" })
+              .then(r => r.ok ? r.json() : null)
+              .then(data => {
+                if (data && data.configured && data.password) {
+                  try { localStorage.setItem("imgbed_upload_pass", data.password); } catch (e) {}
+                }
+              })
+              .catch(() => {});
           } else if (result == "Not using basic auth.") {
 
           }
