@@ -220,13 +220,70 @@ const CONTENT_TYPES_BY_EXTENSION = {
     flac: 'audio/flac',
     aac: 'audio/aac',
     pdf: 'application/pdf',
+    // Plain / config / source text — served inline so the browser shows content
+    // instead of forcing a download. html/htm intentionally map to text/plain to
+    // avoid stored XSS on this origin (same rationale as omitting image/svg+xml).
     txt: 'text/plain; charset=utf-8',
     text: 'text/plain; charset=utf-8',
     log: 'text/plain; charset=utf-8',
     md: 'text/markdown; charset=utf-8',
+    markdown: 'text/markdown; charset=utf-8',
     csv: 'text/csv; charset=utf-8',
+    tsv: 'text/tab-separated-values; charset=utf-8',
     json: 'application/json; charset=utf-8',
+    jsonl: 'application/jsonl; charset=utf-8',
+    ndjson: 'application/x-ndjson; charset=utf-8',
     xml: 'application/xml; charset=utf-8',
+    yaml: 'text/yaml; charset=utf-8',
+    yml: 'text/yaml; charset=utf-8',
+    toml: 'application/toml; charset=utf-8',
+    ini: 'text/plain; charset=utf-8',
+    conf: 'text/plain; charset=utf-8',
+    cfg: 'text/plain; charset=utf-8',
+    env: 'text/plain; charset=utf-8',
+    properties: 'text/plain; charset=utf-8',
+    gitignore: 'text/plain; charset=utf-8',
+    dockerfile: 'text/plain; charset=utf-8',
+    js: 'text/javascript; charset=utf-8',
+    mjs: 'text/javascript; charset=utf-8',
+    cjs: 'text/javascript; charset=utf-8',
+    ts: 'text/plain; charset=utf-8',
+    tsx: 'text/plain; charset=utf-8',
+    jsx: 'text/plain; charset=utf-8',
+    vue: 'text/plain; charset=utf-8',
+    css: 'text/css; charset=utf-8',
+    less: 'text/plain; charset=utf-8',
+    scss: 'text/plain; charset=utf-8',
+    sass: 'text/plain; charset=utf-8',
+    html: 'text/plain; charset=utf-8',
+    htm: 'text/plain; charset=utf-8',
+    svg: 'text/plain; charset=utf-8',
+    py: 'text/x-python; charset=utf-8',
+    rb: 'text/x-ruby; charset=utf-8',
+    go: 'text/plain; charset=utf-8',
+    rs: 'text/plain; charset=utf-8',
+    java: 'text/x-java-source; charset=utf-8',
+    kt: 'text/plain; charset=utf-8',
+    c: 'text/x-c; charset=utf-8',
+    h: 'text/x-c; charset=utf-8',
+    cpp: 'text/x-c; charset=utf-8',
+    hpp: 'text/x-c; charset=utf-8',
+    cs: 'text/plain; charset=utf-8',
+    php: 'text/plain; charset=utf-8',
+    sh: 'text/x-shellscript; charset=utf-8',
+    bash: 'text/x-shellscript; charset=utf-8',
+    zsh: 'text/x-shellscript; charset=utf-8',
+    ps1: 'text/plain; charset=utf-8',
+    bat: 'text/plain; charset=utf-8',
+    cmd: 'text/plain; charset=utf-8',
+    sql: 'application/sql; charset=utf-8',
+    graphql: 'text/plain; charset=utf-8',
+    r: 'text/plain; charset=utf-8',
+    lua: 'text/plain; charset=utf-8',
+    pl: 'text/plain; charset=utf-8',
+    pm: 'text/plain; charset=utf-8',
+    diff: 'text/x-diff; charset=utf-8',
+    patch: 'text/x-diff; charset=utf-8',
 };
 
 function contentTypeFromFilename(filename) {
@@ -241,11 +298,14 @@ function isPreviewableContent(contentType) {
         || contentType.startsWith('text/')
         || contentType.startsWith('application/json')
         || contentType.startsWith('application/xml')
+        || contentType.startsWith('application/toml')
+        || contentType.startsWith('application/sql')
+        || contentType.startsWith('application/javascript')
         || contentType.startsWith('application/pdf');
 }
 
 function isPreviewableFilename(filename) {
-    return /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp|apng|mp4|m4v|mov|webm|ogv|mp3|m4a|ogg|oga|wav|flac|aac|pdf|txt|text|log|md|csv|json|xml)$/i.test(String(filename));
+    return /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp|apng|mp4|m4v|mov|webm|ogv|mp3|m4a|ogg|oga|wav|flac|aac|pdf|txt|text|log|md|markdown|csv|tsv|json|jsonl|ndjson|xml|ya?ml|toml|ini|conf|cfg|env|properties|js|mjs|cjs|ts|tsx|jsx|vue|css|less|scss|sass|html?|py|rb|go|rs|java|kt|c|h|cpp|hpp|cs|php|sh|bash|zsh|ps1|bat|cmd|sql|graphql|r|lua|pl|pm|diff|patch)$/i.test(String(filename));
 }
 
 function displayFilename(filename) {
