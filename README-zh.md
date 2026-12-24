@@ -15,7 +15,7 @@
 - [配置项一览](#配置项一览)：全部环境变量与 KV 绑定
 - [功能特性](#功能特性)
 - [可选功能开启指南](#可选功能开启指南)：后台管理 / 上传保护 / 短链接 / 图片审查 / 防盗链 / R2 存储 / 站点自定义 / 白名单模式 / 自定义域名
-- [API 上传](#api-上传)
+- [API 上传](#api-上传)（完整文档见 [API.md](./API.md)）
 - [使用限制与免费额度](#使用限制与免费额度)
 - [已经部署了的，如何更新？](#已经部署了的如何更新)
 - [常见问题](#常见问题)
@@ -205,25 +205,23 @@
 
 ## API 上传
 
-上传接口为 `POST /upload`，使用 `multipart/form-data` 格式，文件字段名为 `file`：
+完整接口说明（含鉴权、整文件上传、分片/断点续传、管理后台、取文件）见 **[API.md](./API.md)**。
+
+快速示例（本部署使用上传密码 Header，而非用户名密码 Basic）：
 
 ```bash
-curl -F "file=@/path/to/image.png" https://your.domain/upload
+curl -F "file=@/path/to/image.png" \
+  -H "X-Upload-Password: YOUR_UPLOAD_PASS" \
+  https://your.domain/upload
 ```
 
-返回一个 JSON 数组，`src` 为文件的访问路径（开启短链接功能后，这里会直接返回短链接）：
+返回：
 
 ```json
 [{ "src": "/file/abc123def456.png" }]
 ```
 
-如果设置了 `UPLOAD_BASIC_USER` 和 `UPLOAD_BASIC_PASS`，请求时需要携带 Basic Auth：
-
-```bash
-curl -u uploader:strong-password -F "file=@/path/to/image.png" https://your.domain/upload
-```
-
-该接口可配合 PicGo 等支持自定义 Web 图床的上传工具使用。
+完整访问地址为 `https://your.domain` + `src`。可配合 PicGo 等自定义图床工具（字段名 `file`，额外 Header `X-Upload-Password`）。
 
 > [!NOTE]
 > 使用 Telegram 存储（默认）时，上传受 Telegram Bot API 速率限制约束：**每个频道约 20 条消息/分钟**。批量上传超过该速率时会开始收到 Telegram 报错——请控制批量上传的节奏，或改用没有此限制的 [R2 存储](#r2-存储)。
